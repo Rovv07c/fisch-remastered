@@ -1,4 +1,4 @@
-const chapters=[
+export const chapters=[
 ['Começando','Ano de 1980. Três viajantes chegam a Lago Maroto. Nível 1, 0 XP, 50 pratas, atributos zero, honra 50, vida, energia e saciedade 100. O mestre controla o mundo; os jogadores escolhem suas ações.'],
 ['Tempo e turnos','Uma ação por jogador por rodada. 48 rodadas por dia, 30 minutos cada. Madrugada 1–8; manhã 9–16; meio-dia 17–24; tarde 25–32; noitinha 33–40; noite 41–48. No início do dia, confira necessidades, prazos e horários. A cada período, avalie clima e população. No fim da rodada, avance o relógio. No início da semana, atualize mercado, despesas e competições.'],
 ['Atributos','Velocidade reduz viagem em um turno por ponto (mínimo 1). Resistência concede +1 resiliência a cada dois pontos. Sorte aumenta achar peixe e mutação. Carisma aumenta negociação. Limite 20 por atributo. Força Bruta é independente, limite 15. Um ponto por nível; curva de XP e excedente após maximizar atributos ainda pendentes.'],
