@@ -42,7 +42,7 @@ BETA 13 — FILA ONLINE (EXPERIMENTAL)
 - Somente para banco de teste separado com a estrutura da v0.7. Não execute no banco real.
 - Ordem dos SQL: staging-v08.sql, online-v08.sql, actions-v08.sql.
 - Abra online.html com Live Server. Use a chave pública do projeto de teste.
-- Mestre publica uma cópia e mantém o painel online aberto. Jogadores enviam compras, vendas, cancelamentos e trocas de equipamento. A fila é consultada a cada cinco segundos; compras e vendas ainda exigem aprovação e presença confirmada na loja. Troca de equipamento exige o mesmo turno do envio.
+- Mestre publica uma cópia e mantém o painel online aberto. Jogadores enviam compras, vendas, cancelamentos e trocas de equipamento. A fila é consultada a cada 30 segundos; compras e vendas ainda exigem aprovação e presença confirmada na loja. Troca de equipamento exige o mesmo turno do envio.
 - O snapshot e o resultado da ação são registrados na mesma transação. A identidade vem do login, não do conteúdo da solicitação. Há limitação de envios e proteção contra duplicatas pendentes.
 - Atenção: o painel principal local NÃO sincroniza automaticamente com o servidor. Baixe a revisão atual antes de retomar a edição local. Não publique um JSON antigo sobre transações já processadas. O painel verifica conflitos de revisão, mas não pode determinar se um arquivo manual é antigo.
 - Notificações via consulta periódica, não Realtime. Fila precisa do mestre conectado; a validação das regras roda no cliente do mestre autorizado. Banco real e permissões SQL ainda não testados. O teste de navegador não pôde abrir o servidor HTTP local (ERR_BLOCKED_BY_ADMINISTRATOR).
@@ -50,9 +50,9 @@ BETA 13 — FILA ONLINE (EXPERIMENTAL)
 
 BETA 14 — PAINEL INTEGRADO (EXPERIMENTAL)
 - No painel online de TESTE, entre como mestre, publique uma cópia inicial e clique em Abrir painel integrado do mestre. A campanha exibida no painel vem do servidor, não do salvamento fisch-demo; as alterações ficam em memória até o envio. O modo local continua independente.
-- O painel integrado salva alterações automaticamente (tentativa após 200 ms, com ciclo periódico de 5 segundos), processa a fila de ações e carrega revisões novas. O ciclo é pausado durante edições e diálogos; salve ou saia da aba para retomá-lo. Durante o envio o painel fica temporariamente bloqueado.
+- O painel integrado salva alterações automaticamente (tentativa após 200 ms, com ciclo periódico de 30 segundos), processa a fila de ações e carrega revisões novas. O ciclo é pausado durante edições e diálogos; salve ou saia da aba para retomá-lo. Durante o envio o painel fica temporariamente bloqueado.
 - Em caso de conflito ou falha de comunicação, o sincronizador interrompe operações, preserva a cópia em memória e permite exportação de recuperação. Não republique um backup antigo sem reconciliá-lo com a revisão mais recente. Não é mesclagem automática nem garantia de recuperação após fechar o navegador sem exportar.
-- Compras/vendas pendentes aparecem em Comércio beta para decisão do mestre. A ficha dos jogadores continua em online.html e consulta o servidor de teste a cada 5 segundos. O mestre conectado é necessário para processar a fila. Não há novos SQL nesta beta; os três SQL anteriores continuam experimentais e não validados em um servidor real.
+- Compras/vendas pendentes aparecem em Comércio beta para decisão do mestre. A ficha dos jogadores continua em online.html e consulta o servidor de teste a cada 30 segundos. O mestre conectado é necessário para processar a fila. Não há novos SQL nesta beta; os três SQL anteriores continuam experimentais e não validados em um servidor real.
 - Testes automatizados do motor 7–14 passaram (Node --experimental-default-type=module). O teste da interface Chromium foi impedido por ERR_BLOCKED_BY_ADMINISTRATOR em localhost. Incluído test-browser14.py para teste futuro; não foi validado no navegador. Não publique nem execute SQL no projeto de produção.
 
 BETA 15 — catálogo de itens
