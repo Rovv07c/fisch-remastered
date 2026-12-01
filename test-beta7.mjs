@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import * as f from './fishing-local.js';
+const rod={name:'Stick',capacity:4,resilience:2,pull:0,find:0,money:1};
+const s={players:[{id:'p',sorte:0,resistencia:0,forca:0,fish_capacity:2,xp:0,level:1,points:0,capacity:10}],world:{turn:1,day:'1980-01-01',round:1},items:[{id:'r',owner:'p',kind:'item',name:'Stick',quantity:1,equipped:true},{id:'l',owner:'p',kind:'item',name:'Linha 4 m',quantity:1,equipped:true},{id:'b',owner:'p',kind:'item',name:'Minhoca',quantity:2}],discoveries:[]};
+const region={island:'A',name:'B',depth:4};const sp={id:'s',name:'Peixe',rarity:'Comum',min_weight:2,max_weight:3};const rules={s:{pulls:1,difficulty:0,island:'A',region:'B',period:'Manhã',weather:'Limpo',bait:'Minhoca'}};
+assert.equal(f.rarityRoll(rod,0,9).rarity,null);assert.equal(f.rarityRoll(rod,1,18).rarity,'Incomum');assert.equal(f.rarityRoll(rod,0,10).rarity,'Comum');
+assert.equal(f.eligibleSpecies([sp],rules,region,'Comum','Noite','Limpo','Minhoca').length,0);assert.equal(f.eligibleSpecies([sp],rules,region,'Comum','Manhã','Limpo','').length,0);
+f.cast(s,'p',region,1,[rod],'Minhoca');f.waitTurn(s,'p',9);assert.equal(s.items.find(x=>x.id==='b').quantity,1);
+assert.equal(f.chooseSpecies(s,'p',10,[sp],rules,'Manhã','Limpo'),1);f.speciesRoll(s,'p',1);f.mutationRoll(s,'p',20,[{name:'Teste',price:2,weight:2,pulls:1,difficulty:1,chance:2}], 'Manhã','Limpo');f.mutationChoice(s,'p',2);f.hook(s,'p',sp,rules.s,10);assert.equal(s.fishing.p.weight,6);assert.equal(s.fishing.p.penalty,1);assert.equal(s.fishing.p.pulls,2);assert.equal(s.fishing.p.difficulty,1);
+assert.equal(f.pull(s,'p',20,1,5,()=> 'test'),'continue');assert.equal(f.pull(s,'p',20,1,5,()=> 'test'),'capture');const cap=s.items.find(x=>x.kind==='peixe');assert.equal(cap.mutation_multiplier,2);assert.equal(cap.overflow,true);assert.equal(s.players[0].xp,10);assert.throws(()=>f.resolveOverflow(s,'p',cap.id,'store'));f.resolveOverflow(s,'p',cap.id,'hold');assert.throws(()=>f.cast(s,'p',region,1,[rod]));f.resolveOverflow(s,'p',cap.id,'ground');assert.equal(cap.dirty,true);assert.equal(cap.perfect,false);assert.equal(f.deterioration(cap,{day:'1980-01-02',round:1},1).factor,.1);f.resolveOverflow(s,'p',cap.id,'release');assert.equal(s.items.some(x=>x.kind==='peixe'),false);
+f.cast(s,'p',region,1,[rod],'Minhoca');f.waitTurn(s,'p',1);assert.equal(s.items.find(x=>x.id==='b').quantity,1);
+console.log('Testes do fluxo Beta 7 passaram.');

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {registry,grant,itemCategory} from './registry-local.js';
+import {equip} from './fishing-local.js';
+const rods=[{name:'Stick'},{name:'Firme'}];
+const s={players:[{id:'p',capacity:5}],items:[],world:{turn:1},catalog:{'custom-items':[{id:'g',name:'Graveto',size:.25,category:'Materiais'}]}};
+let id=0;const next=()=>String(++id);
+assert.equal(registry(s,rods).length,17);
+grant(s,'p','item:g',4,rods,next);assert.equal(s.items[0].catalog_id,'g');assert.equal(itemCategory(s,s.items[0],rods),'Materiais');
+grant(s,'p','line:Linha 4 m',2,rods,next);assert.deepEqual(s.items.slice(1).map(x=>x.quantity),[1,1]);
+grant(s,'p','rod:Stick',1,rods,next);grant(s,'p','bucket:Balde Velho',1,rods,next);assert.equal(s.items.length,5);
+const before=structuredClone(s);assert.throws(()=>grant(s,'p','item:g',1,rods,next),/espaço/);assert.deepEqual(s,before);assert.throws(()=>grant(s,'q','item:g',1,rods,next));
+equip(s,'p','4','2',rods);assert.equal(s.items.find(x=>x.id==='4').equipped,true);
+s.items.push({id:'heavy',owner:'p',kind:'item',name:'Firme',quantity:1,size:.25,equipped:false});s.players[0].capacity=3.8;const snapshot=structuredClone(s);assert.throws(()=>equip(s,'p','heavy','2',rods),/espaço/);assert.deepEqual(s,snapshot);
+console.log('Beta 18: catálogo, categorias, entrega individual, limite de espaço e troca atômica OK.');

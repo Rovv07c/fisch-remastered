@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Fisch Remastered | Campanha online</title><link rel="stylesheet" href="style.css?v=080">
+</head>
+<body>
+ <header><span>FISCH <small>REMASTERED · v0.8</small></span><a href="index.html">Modo local</a></header>
+ <main id="online">
+  <section class="port-hero">
+   <h1>Campanha online</h1>
+   <form id="connect">
+    <details><summary>Conexão Supabase</summary>
+     <label>URL do projeto<input name="url" type="url" required placeholder="https://seu-projeto.supabase.co"></label>
+     <label>Chave pública<input name="key" required autocomplete="off"></label>
+    </details>
+    <label>Nome do jogador (para cadastro)<input name="name" maxlength="60" autocomplete="nickname"></label>
+    <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+    <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
+    <div class="row"><button value="login">Conectar</button><button class="secondary" value="register">Cadastrar</button></div>
+   </form>
+   <p id="status" role="status" aria-live="polite"></p>
+  </section>
+  <div id="account" hidden></div>
+ </main>
+ <script type="module" src="online-ui.js?v=080"></script>
+</body>
+</html>

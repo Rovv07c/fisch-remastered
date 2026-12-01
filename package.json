@@ -1,0 +1,13 @@
+{
+  "name": "fisch-remastered",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test-*.mjs",
+    "test:sql": "node supabase/test-migracao.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  }
+}

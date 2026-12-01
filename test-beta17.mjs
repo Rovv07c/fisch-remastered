@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {agingRatio,checkpoint} from './preservation.js';
+import {equipBucket,saveBucket,conservation} from './buckets-local.js';
+import {finishTurn} from './turn-local.js';
+import {resolveOverflow,deterioration} from './fishing-local.js';
+const w=(round,day='1980-01-01')=>({round,day,turn:1});
+const fish={id:'f',owner:'p',kind:'peixe',weight:1,quantity:1,captured_day:'1980-01-01',captured_round:1};
+const item=(id,name,equipped)=>({id,owner:'p',kind:'item',name,equipped,quantity:1,size:1});
+const s={world:w(25),players:[{id:'p',capacity:10,fish_capacity:10,saciedade:80},{id:'q',saciedade:90}],items:[fish,item('v','Balde Velho',true),item('n','Balde Novo',false)],catalog:{'food-settings':{loss:3}}};
+assert.equal(agingRatio(fish,s.world,1),.5);equipBucket(s,'p','n');assert.equal(agingRatio(fish,s.world,2),.5);s.world=w(1,'1980-01-02');assert.equal(agingRatio(fish,s.world,2),.75);saveBucket(s,{name:'Balde Novo',capacity:15,days:4});assert.equal(agingRatio(fish,s.world,4),.75);assert.equal(deterioration(fish,s.world,4).factor,.5);
+const outside={...fish,id:'o',overflow:true,aging_ratio:undefined,aging_tick:undefined};s.items.push(outside);resolveOverflow(s,'p','o','store');assert.equal(agingRatio(outside,s.world,conservation(s,outside)),1);assert.equal(deterioration(outside,s.world,4).factor,.1);
+s.world=w(48);finishTurn(s);assert.equal(s.world.turn,2);assert.equal(s.world.round,48);assert.equal(s.players[0].saciedade,77);finishTurn(s);assert.equal(s.world.day,'1980-01-02');assert.equal(s.world.round,1);assert.equal(s.world.turn,1);assert.equal(s.players[1].saciedade,87);
+console.log('Beta 17: conservação cumulativa, troca e edição de balde, excedente, saciedade e virada de dia OK.');
