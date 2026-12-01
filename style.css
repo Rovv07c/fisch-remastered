@@ -71,3 +71,70 @@ span.fish-placeholder { font-size: .84rem; color: #aec5cc; }
 }
 fieldset { min-width: 0; margin: 15px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 legend { color: var(--paper); padding-inline: 6px; }
+
+/* Player campaign: responsive, tabbed dashboard for desktop and phones. */
+#account .player-campaign{padding:clamp(14px,2.5vw,28px);overflow:hidden}
+#account .player-hero{display:flex;flex-direction:column;gap:10px;padding:clamp(16px,3vw,28px);margin:0 0 14px;border:1px solid #52717d;border-radius:14px;background:linear-gradient(125deg,#1b4350,#142833 72%)}
+#account .player-hero-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#account .player-name{margin:0;font-size:clamp(24px,4vw,36px);overflow-wrap:anywhere}
+#account .player-turn{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:999px;font-weight:800;white-space:nowrap}
+#account .player-turn.is-turn{color:#10291e;background:#9adbb1}
+#account .player-turn.waiting-turn{color:#f5deb0;background:#554529}
+#account .player-meta{display:flex;gap:8px;flex-wrap:wrap;color:#d5e0df;font-size:.92rem}
+#account .player-meta span{padding:5px 9px;border-radius:8px;background:#0d2029}
+#account .player-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 0 14px}
+#account .player-tab{min-width:0;min-height:46px;padding:9px 12px;border:1px solid #47616d;border-radius:10px;background:#122833;color:#e7e9df;text-align:center;overflow-wrap:anywhere}
+#account .player-tab.active{border-color:#e0c38a;background:#d6b77b;color:#17252d;box-shadow:0 3px 12px #0003}
+#account .player-tab:focus-visible{outline:3px solid #f5d899;outline-offset:2px}
+#account .player-tab-content{min-width:0;padding:clamp(12px,2vw,22px);border:1px solid #35505c;border-radius:12px;background:#142832}
+#account .player-pane[hidden]{display:none}
+#account .player-pane h3:first-child{margin-top:0}
+#account .player-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+#account .player-stat-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px;border:1px solid #35505c;border-radius:11px;background:#10232f}
+#account .player-stat-card strong{font-size:1.15rem;overflow-wrap:anywhere}
+#account .player-stat-card small{color:#b9cbd0}
+#account .money-card{border-color:#8c754d;background:linear-gradient(145deg,#263a3c,#10232f)}
+#account .player-attributes{margin:16px 0 0;padding:14px;background:#182f3a}
+#account .player-attributes h3{margin-top:0}
+#account .player-attribute-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px}
+#account .player-attribute{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;min-width:0;padding:10px;border-radius:9px;background:#10232f}
+#account .player-attribute span{grid-row:span 2;font-size:1.25rem}
+#account .player-attribute small{text-transform:capitalize;overflow-wrap:anywhere}
+#account .player-attribute strong{font-size:1.15rem}
+#account .player-alert,.player-help{padding:12px 14px;border-radius:10px;background:#213d45;border-left:3px solid #d6b77b}
+#account .player-alert p{margin-bottom:0}
+#account .player-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:10px}
+#account .player-list-card{min-width:0;padding:14px;border:1px solid #35505c;border-radius:10px;background:#10232f;overflow-wrap:anywhere}
+#account .player-list-card h4{margin:0 0 8px;color:#e0c38a;font-size:1.02rem}
+#account .player-list-card p:last-child{margin-bottom:0}
+#account .player-fish-card img{width:100%;height:130px;object-fit:contain;margin-bottom:8px}
+#account .player-action-group{margin:10px 0;padding:12px;border:1px solid #35505c;border-radius:10px;background:#172d38}
+#account .player-action-group>summary{padding:5px 2px;font-size:1.02rem}
+#account .player-action-group[open]>summary{margin-bottom:10px}
+#account .player-action-group .action-form{padding:8px 0}
+#account .player-action-group .player-list-card{margin:8px 0}
+#account .player-history-row{padding:8px 10px;border-radius:8px;background:#10232f}
+#account .player-reading-card{margin:8px 0;padding:12px;border:1px solid #35505c;border-radius:10px;background:#10232f}
+#account .player-reading-card>summary{font-size:1rem}
+#account .player-empty{padding:clamp(18px,4vw,32px);text-align:center;background:linear-gradient(145deg,#173b48,#142832)}
+@media(max-width:650px){
+ #account .player-campaign{padding:12px;margin:12px 0}
+ #account .player-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #account .player-tab{min-height:44px;padding:8px 5px;font-size:.9rem}
+ #account .player-tab-content{padding:12px}
+ #account .player-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #account .player-stat-card{padding:11px;font-size:.9rem}
+ #account .player-stat-card strong{font-size:1rem}
+ #account .player-attribute-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #account .player-attribute{padding:8px;gap:1px 5px}
+ #account .player-attribute small{font-size:.72rem}
+ #account .player-attribute strong{font-size:1rem}
+ #account .player-card-grid{grid-template-columns:minmax(0,1fr)}
+ #account .player-action-group{padding:10px}
+ #account .player-action-group .action-form{align-items:stretch}
+ #account .player-action-group .action-form label{flex:1 1 100%;max-width:none}
+ #account .player-action-group .action-form button{width:100%}
+ #account .player-hero-title{align-items:flex-start}
+ #account .player-meta{font-size:.82rem}
+}
+@media(max-width:360px){#account .player-stats-grid{grid-template-columns:minmax(0,1fr)}#account .player-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
