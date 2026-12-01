@@ -48,11 +48,13 @@ try {
  assert.equal((await scalar('public.fisch_v08_roster()')).length,3);
  await assert.rejects(()=>scalar('public.fisch_v08_stage_write(0,$1)',[payload]),{code:'40001'});
  assert.equal((await scalar('public.fisch_v08_stage_read()')).payload.campaign.players[0].id,player);
+ assert.equal((await database.query('select revision,event_seq from public.fisch_v08_revision_events')).rows[0].revision,1);
  await identity(player);
  await assert.rejects(()=>scalar('public.fisch_v08_stage_read()'),{code:'42501'});
  await assert.rejects(()=>scalar('public.fisch_v08_roster()'),{code:'42501'});
  await assert.rejects(()=>scalar('public.fisch_v08_adventure_view(\'{}\'::jsonb,\'x\')'),{code:'42501'});
  await assert.rejects(()=>database.query('select * from public.fisch_v08_staging'),{code:'42501'});
+ assert.equal((await database.query('select revision from public.fisch_v08_revision_events')).rows[0].revision,1);
  const [view]=await scalar('public.fisch_v08_player_read()');
  assert.equal(view.player.id,player);
  assert.equal(view.adventure.regions.find(r=>r.name==='Cais').port,true);
@@ -67,6 +69,8 @@ try {
  assert.equal(await scalar(call,[master,action,{kind:'sorte'},1]),action);
  assert.equal(await scalar(call,[master,action,{kind:'sorte'},1]),action);
  await assert.rejects(()=>database.query('select * from public.fisch_v08_actions'),{code:'42501'});
+ await identity(legacy);
+ assert.equal((await database.query('select * from public.fisch_v08_revision_events')).rows.length,0);
  await identity(other);
  assert.deepEqual((await scalar('public.fisch_v08_player_actions($1)',[master])).actions,[]);
  assert.equal(await scalar("public.fisch_v08_submit_checked($1,$2,'pass','{}',1)",[master,invalid]),invalid);
@@ -84,5 +88,5 @@ try {
  assert.equal((await scalar('public.fisch_v08_player_actions($1)',[master])).actions[0].reason,'Aguarde o turno.');
  await database.exec('reset role');
  assert.equal(await scalar('(select money from public.profiles where id=$1)',[player]),345);
- console.log('PostgreSQL: instalação, reexecução, autorização, isolamento, projeções e concorrência passaram.');
+ console.log('PostgreSQL: instalação, reexecução, permissões do Realtime, isolamento, projeções e concorrência passaram.');
 } finally { await database.close(); }

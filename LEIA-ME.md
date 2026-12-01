@@ -11,7 +11,7 @@
 
 Faça o primeiro teste em um projeto Supabase separado e publique o site estático em uma URL de teste ou use o servidor local.
 
-1. No **SQL Editor**, execute **`supabase/migracao-v08.sql`**. O script instala as estruturas da v0.8 em uma transação, pode ser reaplicado e mantém as tabelas da v0.7 disponíveis.
+1. No **SQL Editor**, execute **`supabase/migracao-v08.sql`**. O script instala as estruturas da v0.8 em uma transação, pode ser reaplicado, mantém as tabelas da v0.7 disponíveis e configura avisos seguros do Realtime. Se você já instalou uma versão anterior da v0.8, execute este arquivo atualizado uma vez para ativar os avisos; ele adiciona uma tabela de sinais sem substituir a campanha.
 2. Em **Authentication → Users**, crie ou identifique uma conta com e-mail confirmado, copie seu UUID e conceda o papel de mestre uma vez pelo SQL Editor:
 
    ```sql
@@ -24,7 +24,7 @@ Faça o primeiro teste em um projeto Supabase separado e publique o site estáti
 3. Abra `online.html`. Em **Conexão Supabase**, informe a URL HTTPS do projeto e a chave pública **publishable** ou **anon**. Você também pode preencher `config.js` para definir os valores padrão no site. Chaves de servidor ficam fora desses arquivos.
 4. Habilite login por e-mail e senha em **Authentication**. Para cadastro público, abra **Cadastrar** no site e configure o endereço do site e os redirecionamentos permitidos no Supabase. Se a confirmação de e-mail estiver ativa, o jogador confirma a mensagem antes de entrar. O envio de e-mails depende da configuração do projeto.
 5. Entre como mestre. Selecione **Criar campanha inicial** ou consulte a revisão e publique um JSON exportado. Em **Vincular jogadores à campanha**, carregue as contas confirmadas. Escolha **Criar ficha inicial** ou **Usar ficha de …** para conservar o progresso de uma ficha já importada.
-6. Abra **Painel integrado do mestre** e deixe-o aberto durante a sessão. Ele salva edições e valida a fila em ciclos de 30 segundos. A ficha online permite enviar ações, inclusive o D20 do jogador durante as puxadas. O mestre informa o D20 do peixe e controla os dados que devem ficar em segredo.
+6. Abra **Painel integrado do mestre** e deixe-o aberto durante a sessão. As alterações salvas e ações enviadas avisam as telas em tempo real; há uma checagem de segurança a cada 60 segundos para recuperar uma conexão interrompida. A ficha online permite enviar ações, inclusive o D20 do jogador durante as puxadas. O mestre informa o D20 do peixe e controla os dados que devem ficar em segredo.
 7. Teste com duas contas. Confira a vez de cada jogador, um envio de ação, uma compra aprovada, o inventário, o bestiário e o backup. Em caso de conflito, baixe a cópia de recuperação e consulte a revisão atual antes de publicar qualquer substituição.
 
 Documentação do Supabase: [chaves do projeto](https://supabase.com/docs/guides/api/api-keys) e [configuração de URLs de autenticação](https://supabase.com/docs/guides/auth/redirect-urls).
@@ -51,4 +51,4 @@ Documentação do Supabase: [chaves do projeto](https://supabase.com/docs/guides
 - `npm test` executa as regressões do checkpoint e os testes de regras da v0.8.
 - `npm install` e `npm run test:sql` executam a migração em PostgreSQL local via PGlite com contas e dados fictícios. O teste cobre reexecução, permissões, isolamento de dados, revisão e fila.
 - Para repetir os testes do navegador, instale Playwright para Python e o navegador Chromium. Rode `python test-browser-v08.py`, `python test-browser13.py` e `python test-browser14.py`. Você pode indicar outro executável Chromium com a variável `FISCH_CHROMIUM`. Os dois últimos testes simulam o Supabase.
-- Durante esta entrega, a migração foi testada localmente e a interface no Chromium. O teste de login e e-mail em um projeto Supabase hospedado depende da configuração do projeto escolhido.
+- A migração e as permissões do Realtime foram testadas localmente no PostgreSQL via PGlite. Os testes de regras e sincronização rodam com `npm test`; o login e as notificações no Supabase hospedado dependem do projeto escolhido.

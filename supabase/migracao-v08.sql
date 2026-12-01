@@ -280,5 +280,75 @@ end; $$;
 
 revoke all on function public.fisch_v08_submit_checked(uuid,uuid,text,jsonb,bigint), public.fisch_v08_reject_action(uuid,bigint,text) from public,anon,authenticated;
 grant execute on function public.fisch_v08_submit_checked(uuid,uuid,text,jsonb,bigint), public.fisch_v08_reject_action(uuid,bigint,text) to authenticated;
+
+-- Lightweight Realtime signal: clients receive only a campaign id and counters,
+-- never the staged campaign JSON. RLS limits each row to its master and linked players.
+create table if not exists public.fisch_v08_revision_events (
+  owner uuid primary key references public.fisch_v08_staging(owner) on delete cascade,
+  revision bigint not null,
+  event_seq bigint not null default 1,
+  updated_at timestamptz not null default now()
+);
+alter table public.fisch_v08_revision_events enable row level security;
+revoke all on public.fisch_v08_revision_events from public,anon,authenticated;
+grant select on public.fisch_v08_revision_events to authenticated;
+
+create or replace function public.fisch_v08_can_watch(target uuid) returns boolean
+language plpgsql stable security definer set search_path='' as $$
+declare viewer uuid:=auth.uid();
+begin
+  if viewer is null then return false; end if;
+  if target=viewer and public.fisch_v08_role_for(viewer)='master' then return true; end if;
+  return exists(
+    select 1 from public.fisch_v08_staging st
+    cross join lateral jsonb_array_elements(st.payload#>'{campaign,players}') p
+    where st.owner=target and public.fisch_v08_role_for(st.owner)='master' and p->>'id'=viewer::text
+  );
+end; $$;
+revoke all on function public.fisch_v08_can_watch(uuid) from public,anon,authenticated;
+grant execute on function public.fisch_v08_can_watch(uuid) to authenticated;
+drop policy if exists fisch_v08_revision_events_watch on public.fisch_v08_revision_events;
+create policy fisch_v08_revision_events_watch on public.fisch_v08_revision_events
+  for select to authenticated using (public.fisch_v08_can_watch(owner));
+
+create or replace function public.fisch_v08_signal_stage_change() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  insert into public.fisch_v08_revision_events(owner,revision,event_seq,updated_at)
+  values(new.owner,new.revision,1,new.updated_at)
+  on conflict(owner) do update set revision=excluded.revision,
+    event_seq=public.fisch_v08_revision_events.event_seq+1,updated_at=excluded.updated_at;
+  return new;
+end; $$;
+drop trigger if exists fisch_v08_stage_realtime_signal on public.fisch_v08_staging;
+create trigger fisch_v08_stage_realtime_signal after insert or update on public.fisch_v08_staging
+  for each row execute function public.fisch_v08_signal_stage_change();
+
+create or replace function public.fisch_v08_signal_action_change() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare campaign_owner uuid; current_revision bigint;
+begin
+  campaign_owner:=coalesce(new.campaign_id,old.campaign_id);
+  select revision into current_revision from public.fisch_v08_staging where owner=campaign_owner;
+  if current_revision is not null then
+    insert into public.fisch_v08_revision_events(owner,revision,event_seq,updated_at)
+    values(campaign_owner,current_revision,1,now())
+    on conflict(owner) do update set revision=excluded.revision,
+      event_seq=public.fisch_v08_revision_events.event_seq+1,updated_at=excluded.updated_at;
+  end if;
+  return new;
+end; $$;
+drop trigger if exists fisch_v08_action_realtime_signal on public.fisch_v08_actions;
+create trigger fisch_v08_action_realtime_signal after insert or update on public.fisch_v08_actions
+  for each row execute function public.fisch_v08_signal_action_change();
+
+-- Supabase creates this publication automatically. The guard keeps local SQL tests
+-- and non-Supabase PostgreSQL installations rerunnable.
+do $$ begin
+  if exists(select 1 from pg_publication where pubname='supabase_realtime')
+     and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='fisch_v08_revision_events') then
+    execute 'alter publication supabase_realtime add table public.fisch_v08_revision_events';
+  end if;
+end $$;
 notify pgrst, 'reload schema';
 commit;
