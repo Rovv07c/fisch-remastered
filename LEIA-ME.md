@@ -27,6 +27,14 @@ Faça o primeiro teste em um projeto Supabase separado e publique o site estáti
 6. Abra **Painel integrado do mestre** e deixe-o aberto durante a sessão. As alterações salvas e ações enviadas avisam as telas em tempo real; há uma checagem de segurança a cada 60 segundos para recuperar uma conexão interrompida. A ficha online permite enviar ações, inclusive o D20 do jogador durante as puxadas. O mestre informa o D20 do peixe e controla os dados que devem ficar em segredo.
 7. Teste com duas contas. Confira a vez de cada jogador, um envio de ação, uma compra aprovada, o inventário, o bestiário e o backup. Em caso de conflito, baixe a cópia de recuperação e consulte a revisão atual antes de publicar qualquer substituição.
 
+### Fluxo do jogador online
+
+- A ficha tem abas de **Resumo, Ações, Compras, Inventário, Bestiário, Avisos, Moradores, Manual e Jornais**. Em **Compras**, o jogador escolhe ilha, região, loja, oferta e quantidade. A tela mostra horário, estoque e total, e só envia o pedido quando ele está na região da loja, a loja está aberta e é o turno dele.
+- O pedido aparece na fila do mestre. Ao confirmar presença e aprovar, o site desconta o dinheiro, reduz o estoque e entrega o item automaticamente. Recusas e respostas aparecem no histórico do jogador. Vendas de capturas ao BCP seguem o mesmo fluxo de pedido e aprovação.
+- Ações de campanha, incluindo compras, vendas, cancelamentos, viagens, missões, fabricação e uso de itens, só podem ser enviadas no turno do jogador. Fora do turno, ele pode trocar vara e linha equipadas; a troca exige estar fora da pescaria. A troca de balde continua restrita ao turno.
+- Em **Jornais**, o mestre pode excluir uma edição publicada. O site remove cópias e ofertas ligadas àquela edição e recusa pedidos de compra ainda pendentes. Excluir a identidade de um jornal remove todas as edições e aplica a mesma limpeza. O site pede confirmação antes de excluir.
+- O painel online usa o espaço largo no computador e reorganiza abas, formulários e cartões para celular. Os formulários preservam a seleção atual enquanto o jogador edita.
+
 Documentação do Supabase: [chaves do projeto](https://supabase.com/docs/guides/api/api-keys) e [configuração de URLs de autenticação](https://supabase.com/docs/guides/auth/redirect-urls).
 
 ### Migrar uma campanha da v0.7

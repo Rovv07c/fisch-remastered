@@ -26,6 +26,8 @@ begin
  if c is null or not exists(select 1 from jsonb_array_elements(c->'players') p where p->>'id'=viewer::text) then raise exception 'Acesso negado' using errcode='42501'; end if;
  if action_id is null or action_type is null or action_type not in ('buy','sell','equip','cancel','craft','use','bucket','travel','continue','recover','train','training','bank','permit','deploy','watch','retrieve','strike','pickup','overflow','overload','accept','claim','dive','property','meal','point','fish-roll','pass') or jsonb_typeof(body) is distinct from 'object' or octet_length(body::text)>16000 then raise exception 'Ação inválida'; end if;
  if exists(select 1 from public.fisch_v08_actions a where a.id=action_id and a.actor=viewer and a.campaign_id=target and a.type=action_type and a.payload=body) then return action_id; end if;
+ if action_type<>'equip' and not exists(select 1 from jsonb_array_elements(c->'players') with ordinality p(value,position) where p.value->>'id'=viewer::text and p.position=coalesce((c#>>'{world,turn}')::bigint,1)) then raise exception 'Ainda não é o turno deste jogador.' using errcode='42501'; end if;
+ if action_type in ('buy','sell') and c#>array['fishing',viewer::text] is not null then raise exception 'Encerre a pescaria antes de negociar.' using errcode='22023'; end if;
  if (select count(*) from public.fisch_v08_actions where actor=viewer and campaign_id=target and created_at>now()-interval '1 minute')>=12 then raise exception 'Aguarde antes de enviar outra ação'; end if;
  insert into public.fisch_v08_actions(id,campaign_id,actor,type,payload,day,round,turn) values(action_id,target,viewer,action_type,body,c#>>'{world,day}',(c#>>'{world,round}')::int,coalesce((c#>>'{world,turn}')::int,1));
  return action_id;

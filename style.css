@@ -138,3 +138,21 @@ legend { color: var(--paper); padding-inline: 6px; }
  #account .player-meta{font-size:.82rem}
 }
 @media(max-width:360px){#account .player-stats-grid{grid-template-columns:minmax(0,1fr)}#account .player-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Give the online player dashboard room on desktop while keeping phone gutters. */
+@media (min-width: 900px) {
+  main#online { width: calc(100% - 48px); max-width: 1840px; padding-inline: clamp(28px, 3vw, 58px); }
+  #account { width: 100%; }
+  #account .player-campaign { width: 100%; padding: clamp(24px, 3vw, 42px); }
+  #account .player-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.shop-wizard { min-width: 0; }
+.shop-wizard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; align-items: end; }
+.shop-wizard-grid label { min-width: 0; margin: 0; }
+.shop-wizard-grid input, .shop-wizard-grid select { min-width: 0; width: 100%; }
+.shop-wizard-hint { padding: 10px 12px; border-left: 3px solid #d6b77b; border-radius: 7px; background: #10232f; }
+.shop-wizard-total { font-size: 1.1rem; font-weight: 800; color: #e0c38a; }
+.master-orders { border: 1px solid #52717d; background: #142832; }
+.master-orders:has(.player-list-card) { border-color: #d6b77b; }
+.news-paper-controls { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 4px; }
+@media (max-width: 550px) { .shop-wizard-grid { grid-template-columns: minmax(0, 1fr); } }

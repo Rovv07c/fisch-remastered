@@ -1,11 +1,11 @@
-import {adventurePanel} from './adventure-ui.js';
+import {adventurePanel} from './adventure-ui.js?v=085';
 import {starterCampaign,linkPlayer} from './starter.js';
 import {URL as PROJECT_URL, KEY as PROJECT_KEY} from './config.js';
 import {createMasterSync} from './master-sync.js';
 import {makeSync,makeActions,rpc,readLegacy} from './online-sync.js';
 import {importCampaign,exportCampaign,bindPlayerAccount} from './campaign-local.js';
-import {applyAction,decideTrade} from './actions-online.js';
-import {lines} from './fishing-local.js';
+import {applyAction,decideTrade} from './actions-online.js?v=085';
+import {lines} from './fishing-local.js?v=085';
 const $=id=>document.getElementById(id), status=$('status'), account=$('account'), form=$('connect');let db,sync,actions,busy=false,timer=null,sessionGeneration=0,currentUserId=null,realtimeStops=[];
 if(PROJECT_URL)form.elements.url.value=PROJECT_URL;
 if(PROJECT_KEY)form.elements.key.value=PROJECT_KEY;
@@ -66,7 +66,7 @@ function safeImage(parent,src,alt){
 function showPlayerRows(rows,parent,extras,activeTabs){
  parent.replaceChildren();
  if(!rows.length){const empty=el('section',null,parent);empty.className='player-empty';el('h2','Sua ficha ainda não está vinculada',empty);el('p','Peça ao mestre para vincular sua conta a uma ficha. Depois, atualize esta página.',empty);return;}
- const definitions=[['resumo','🏠 Resumo'],['acoes','🧭 Ações'],['inventario','🎒 Inventário'],['bestiario','🐟 Bestiário'],['avisos','🔔 Avisos'],['moradores','👥 Moradores'],['manual','📖 Manual'],['jornais','📰 Jornais']];
+ const definitions=[['resumo','🏠 Resumo'],['acoes','🧭 Ações'],['compras','🛒 Compras'],['inventario','🎒 Inventário'],['bestiario','🐟 Bestiário'],['avisos','🔔 Avisos'],['moradores','👥 Moradores'],['manual','📖 Manual'],['jornais','📰 Jornais']];
  for(const r of rows){
   const campaign=el('section',null,parent);campaign.className='player-campaign';
   const head=el('div',null,campaign);head.className='player-hero';
@@ -94,9 +94,11 @@ function showPlayerRows(rows,parent,extras,activeTabs){
   const attrs=el('section',null,summary);attrs.className='player-attributes';el('h3','Atributos',attrs);const grid=el('div',null,attrs);grid.className='player-attribute-grid';
   for(const [k,emoji] of [['velocidade','💨'],['resistencia','🛡️'],['sorte','🍀'],['carisma','✨'],['forca','💪'],['honra','🏅']]){const card=el('article',null,grid);card.className='player-attribute';el('span',emoji,card);el('small',k,card);el('strong',r.player[k],card);}
   if(r.fishing){const fishing=el('article',null,summary);fishing.className='player-alert';el('strong','🎣 Pescaria em andamento',fishing);el('p',r.fishing.phase==='fight'?`${r.fishing.pulls} puxada(s) · ${r.fishing.resilience} de resiliência. Abra Ações para continuar.`:'A pescaria está em andamento. Abra Ações para ver o próximo passo.',fishing);}
-  const actionHint=el('p','Use a aba Ações para viajar, pescar, usar serviços, cuidar dos equipamentos e fazer pedidos às lojas.',summary);actionHint.className='player-help';
+  const actionHint=el('p','Use Ações para viajar e cuidar dos equipamentos. Em Compras, escolha ilha, região, loja e produto para enviar um pedido ao mestre.',summary);actionHint.className='player-help';
 
   const actionPane=panes.get('acoes');el('h3','Ações da campanha',actionPane);el('p','As opções disponíveis dependem da sua vez, da região e de uma pescaria em andamento.',actionPane);playerActions(actionPane,r,extras.get(r.campaignId));
+
+  playerCommerce(panes.get('compras'),r,extras.get(r.campaignId));
 
   const inventory=panes.get('inventario');el('h3','Mochila e capturas',inventory);
   if(!r.items.length)el('p','Seu inventário está vazio.',inventory);
@@ -144,20 +146,82 @@ form.onsubmit=e=>{e.preventDefault();run(async()=>{const v=Object.fromEntries(ne
  }
  const {data,error}=await db.auth.signInWithPassword({email:v.email,password:v.password});form.elements.password.value='';if(error)throw error;currentUserId=data.user.id;sync=makeSync(db);actions=makeActions(db);sync.reset(data.user.id);try{const isMaster=await rpc(db,'fisch_v08_is_master');form.hidden=true;account.hidden=false;button(account,'Sair',async()=>{try{await db.auth.signOut()}finally{reset();say('Sessão encerrada.');}});if(isMaster===true)showMaster();else await showPlayer();}catch(e){await db.auth.signOut();reset();throw e;}});};
 
-function masterActions(parent){const panel=el('section',null,parent);el('h2','Fila online e comércio',panel);el('p','Ações recebidas são processadas assim que chegam. Compras e vendas ficam pendentes até sua decisão. Verificação automática de segurança a cada 60 segundos.',panel);const body=el('div',null,panel);let processing=true;const label=el('p','Processamento automático ativo.',panel);button(panel,'Pausar / retomar fila',()=>{processing=!processing;label.textContent=processing?'Processamento automático ativo.':'Processamento pausado.';});const gen=sessionGeneration;let last='';const refresh=async()=>{let snapshot=await sync.read();if(gen!==sessionGeneration)return;if(!snapshot){body.textContent='Publique uma campanha de teste primeiro.';return;}const errors=[];if(processing){const queue=await actions.list();for(const a of queue.slice(0,20)){if(gen!==sessionGeneration)return;let next,reason;try{next=applyAction(snapshot.campaign,a);}catch(e){reason=e.message;errors.push(a.type+': '+reason);}await actions.finish(a.id,snapshot.revision,next,!!next,reason);snapshot=await sync.read();if(!snapshot||gen!==sessionGeneration)return;}}const req=(snapshot.campaign.commerce?.requests||[]).filter(r=>r.status==='pending');const key=JSON.stringify([snapshot.revision,req,errors]);if(key===last)return;last=key;body.replaceChildren();el('p','Revisão atual: '+snapshot.revision,body);for(const err of errors)el('p','Ação recusada: '+err,body);for(const r of req){const card=el('article',null,body);card.className='tile';el('h3',r.label,card);el('p',`${snapshot.campaign.players.find(p=>p.id===r.owner)?.name||'Jogador'} · ${displayMoney(r.quoted)}`,card);const lab=el('label',null,card),check=el('input',null,lab);check.type='checkbox';lab.append(' Confirmo presença na loja');const decision=async approve=>{const current=await sync.read();const next=decideTrade(current.campaign,r.id,approve,check.checked);await sync.write(exportCampaign(next));last='';await refresh();};button(card,'Aprovar',()=>decision(true));button(card,'Recusar',()=>decision(false));}if(!req.length)el('p','Nenhuma compra ou venda pendente.',body);button(body,'Baixar revisão atual para o modo local',()=>download(exportCampaign(snapshot.campaign),'fisch-revisao-'+snapshot.revision+'.json'));};button(panel,'Processar e atualizar agora',refresh);watchCampaigns([currentUserId],()=>{if(gen===sessionGeneration&&processing)run(refresh);},'master-queue');timer=setInterval(()=>{if(!processing||panel.contains(document.activeElement)&&document.activeElement.matches('input'))return;run(refresh);},60000);}
+function masterActions(parent){const panel=el('section',null,parent);el('h2','Fila online e comércio',panel);el('p','Ações recebidas são processadas assim que chegam. Compras e vendas ficam pendentes até sua decisão. Verificação automática de segurança a cada 60 segundos.',panel);const body=el('div',null,panel);let processing=true;const label=el('p','Processamento automático ativo.',panel);button(panel,'Pausar / retomar fila',()=>{processing=!processing;label.textContent=processing?'Processamento automático ativo.':'Processamento pausado.';});const gen=sessionGeneration;let last='';const refresh=async()=>{let snapshot=await sync.read();if(gen!==sessionGeneration)return;if(!snapshot){body.textContent='Publique uma campanha de teste primeiro.';return;}const errors=[];if(processing){const queue=await actions.list();for(const a of queue.slice(0,20)){if(gen!==sessionGeneration)return;let next,reason;try{next=applyAction(snapshot.campaign,a);}catch(e){reason=e.message;errors.push(a.type+': '+reason);}await actions.finish(a.id,snapshot.revision,next,!!next,reason);snapshot=await sync.read();if(!snapshot||gen!==sessionGeneration)return;}}const req=(snapshot.campaign.commerce?.requests||[]).filter(r=>r.status==='pending');const key=JSON.stringify([snapshot.revision,req,errors]);if(key===last)return;last=key;body.replaceChildren();el('p','Revisão atual: '+snapshot.revision,body);for(const err of errors)el('p','Ação recusada: '+err,body);for(const r of req){const card=el('article',null,body);card.className='tile';el('h3',r.label,card);const store=r.shopId==='bcp'?{name:'BCP'}:(snapshot.campaign.commerce?.shops||[]).find(shop=>shop.id===r.shopId);el('p',`${snapshot.campaign.players.find(p=>p.id===r.owner)?.name||'Jogador'} · ${store?.name||'Loja'}${store?.island?` · ${store.island}${store.region?' / '+store.region:''}`:''} · ${displayMoney(r.quoted)}`,card);const lab=el('label',null,card),check=el('input',null,lab);check.type='checkbox';lab.append(' Confirmo presença na loja');const decision=async approve=>{const current=await sync.read();const next=decideTrade(current.campaign,r.id,approve,check.checked);await sync.write(exportCampaign(next));last='';await refresh();};button(card,'Aprovar',()=>decision(true));button(card,'Recusar',()=>decision(false));}if(!req.length)el('p','Nenhuma compra ou venda pendente.',body);button(body,'Baixar revisão atual para o modo local',()=>download(exportCampaign(snapshot.campaign),'fisch-revisao-'+snapshot.revision+'.json'));};button(panel,'Processar e atualizar agora',refresh);watchCampaigns([currentUserId],()=>{if(gen===sessionGeneration&&processing)run(refresh);},'master-queue');timer=setInterval(()=>{if(!processing||panel.contains(document.activeElement)&&document.activeElement.matches('input'))return;run(refresh);},60000);}
 function playerActions(section,r,x){
  if(!x)return;
  const group=(title,open=false)=>{const d=el('details',null,section);d.className='player-action-group';d.open=open;el('summary',title,d);return d;};
- const send=async(type,payload)=>{await actions.submit(r.campaignId,crypto.randomUUID(),type,payload,r.revision);say('Ação enviada. Aguarde a validação do mestre.');};
+ const send=async(type,payload)=>{if(type!=='equip'&&!r.world.yourTurn)throw Error('Essa ação só pode ser enviada no seu turno.');if(type==='equip'&&r.fishing)throw Error('Encerre a pescaria antes de trocar a vara e a linha.');await actions.submit(r.campaignId,crypto.randomUUID(),type,payload,r.revision);say(type==='buy'||type==='sell'?'Pedido enviado ao mestre. Você verá a resposta em Solicitações.':'Ação enviada. Aguarde a sincronização.');};
  const map=group('🧭 Mapa, viagens e atividades',true);adventurePanel(map,r,(type,payload)=>run(()=>send(type,payload)));
- if(r.player.points>0){const stats=group('⭐ Distribuir pontos de atributo');const attr=el('select',null,stats);attr.setAttribute('aria-label','Atributo');for(const k of ['velocidade','resistencia','sorte','carisma'])if(r.player[k]<20)el('option',k,attr);if(attr.options.length)button(stats,'Investir 1 ponto',()=>send('point',{kind:attr.value}));}
+ if(r.player.points>0){const stats=group('⭐ Distribuir pontos de atributo');const attr=el('select',null,stats);attr.setAttribute('aria-label','Atributo');for(const k of ['velocidade','resistencia','sorte','carisma'])if(r.player[k]<20)el('option',k,attr);if(attr.options.length){const b=button(stats,'Investir 1 ponto',()=>send('point',{kind:attr.value}));b.disabled=!r.world.yourTurn;if(!r.world.yourTurn)el('small','Disponível no seu turno.',stats);}}
  const equip=group('🧰 Equipamentos');
- if(r.world.yourTurn&&!r.fishing){const items=r.items.filter(i=>i.kind==='item'&&i.quantity===1);const select=(label,rows)=>{el('label',label,equip);const s=el('select',null,equip);for(const i of rows){const o=el('option',i.name,s);o.value=i.id;o.selected=!!i.equipped;}return s;};const rod=select('Vara (do inventário)',items.filter(i=>(x.rodNames||[]).includes(i.name)));const line=select('Linha',items.filter(i=>lines.some(l=>l.name===i.name)));if(rod.options.length&&line.options.length)button(equip,'Equipar vara e linha',()=>send('equip',{rodId:rod.value,lineId:line.value}));else el('p','É preciso possuir uma vara e uma linha individuais.',equip);}else el('p','Trocas de equipamento ficam disponíveis no seu turno, fora da pescaria.',equip);
+ if(!r.fishing){const items=r.items.filter(i=>i.kind==='item'&&i.quantity===1);const select=(label,rows)=>{el('label',label,equip);const s=el('select',null,equip);for(const i of rows){const o=el('option',i.name,s);o.value=i.id;o.selected=!!i.equipped;}return s;};const rod=select('Vara (do inventário)',items.filter(i=>(x.rodNames||[]).includes(i.name)));const line=select('Linha',items.filter(i=>lines.some(l=>l.name===i.name)));if(rod.options.length&&line.options.length)button(equip,'Equipar vara e linha',()=>send('equip',{rodId:rod.value,lineId:line.value}));else el('p','É preciso possuir uma vara e uma linha individuais.',equip);if(!r.world.yourTurn)el('small','Trocar vara e linha não gasta turno.',equip);}else el('p','Encerre a pescaria antes de trocar vara e linha.',equip);
  const gear=group('🪣 Baldes, itens e receitas');el('p','Fabricar ou usar um item encerra o turno; equipar um balde não.',gear);
  if(r.world.yourTurn&&!r.fishing){const owned=r.items.filter(i=>i.kind==='item'&&i.quantity===1&&(x.bucketNames||[]).includes(i.name));for(const i of owned)button(gear,'Equipar '+i.name,()=>send('bucket',{itemId:i.id}));const defs=x.itemDefinitions||[];const count=d=>r.items.filter(i=>i.kind==='item'&&!i.equipped&&(i.catalog_id?i.catalog_id===d.id:i.name===d.name)).reduce((n,i)=>n+i.quantity,0);for(const d of defs){const recipe=Object.entries(d.recipe||[]),have=count(d);if(!have&&!recipe.length)continue;const card=el('article',null,gear);card.className='player-list-card';el('h4',`${d.name} × ${have}`,card);if(recipe.length){el('p',recipe.map(([id,q])=>q+' × '+(defs.find(y=>y.id===id)?.name||'Ingrediente')).join(' + '),card);const b=button(card,'Fabricar',()=>send('craft',{itemId:d.id}));b.disabled=!recipe.every(([id,q])=>{const ingredient=defs.find(y=>y.id===id);return ingredient&&count(ingredient)>=q;});}if(have&&[d.vida,d.energia,d.saciedade].some(Number))button(card,'Usar',()=>send('use',{itemId:d.id}));}}else el('p','Fabricar ou usar itens fica disponível no seu turno, fora da pescaria.',gear);
- const shops=group('🛒 Lojas e compras');for(const shop of x.shops||[]){const card=el('article',null,shops);card.className='player-list-card';const weekday=new Date(r.world.day+'T00:00:00Z').getUTCDay(),round=r.world.round,open=!(shop.closed??[]).includes(weekday)&&(shop.start<=shop.end?round>=shop.start&&round<=shop.end:round>=shop.start||round<=shop.end);el('h4',`${shop.name} · ${open?'Aberta':'Fechada'}`,card);for(const o of x.offers.filter(o=>o.shopId===shop.id)){el('p',`${o.name} · ${displayMoney(o.price)} · ${o.stock} em estoque`,card);if(open&&o.stock>0){const qty=el('input',null,card);qty.type='number';qty.min=1;qty.max=Math.min(o.stock,1000);qty.value=1;qty.setAttribute('aria-label','Quantidade de '+o.name);const b=button(card,'Solicitar compra',()=>{if(!qty.reportValidity())throw Error('Quantidade inválida.');if(Number(qty.value)*o.price>r.player.money)throw Error('Saldo insuficiente.');return send('buy',{shopId:shop.id,offerId:o.id,quantity:Number(qty.value)});});}}}
- const sale=group('🐟 Vender capturas ao BCP');const checks=[];for(const i of r.items.filter(i=>i.kind==='peixe'&&!i.ground)){const lab=el('label',null,sale),c=el('input',null,lab);c.type='checkbox';lab.append(' '+i.name+' × '+i.quantity);checks.push([c,i.id]);}if(checks.length)button(sale,'Solicitar venda dos selecionados',()=>send('sell',{itemIds:checks.filter(([c])=>c.checked).map(([,id])=>id)}));else el('p','Nenhuma captura disponível para venda.',sale);
- const history=group('📨 Solicitações e histórico');const requestStatus={pending:'Aguardando o mestre',approved:'Aprovada',declined:'Recusada',cancelled:'Cancelada'};for(const q of x.requests||[]){const card=el('article',null,history);card.className='player-list-card';el('h4',q.label,card);el('p',`${displayMoney(q.quoted)} · ${requestStatus[q.status]??q.status}`,card);if(q.status==='pending')button(card,'Cancelar solicitação',()=>send('cancel',{requestId:q.id}));}if(!(x.requests||[]).length)el('p','Nenhuma solicitação.',history);el('h4','Ações online',history);const labels={pending:'Aguardando o mestre',applied:'Validada',rejected:'Recusada'},types={buy:'Compra',sell:'Venda',equip:'Equipamento',cancel:'Cancelamento',craft:'Fabricação',use:'Uso de item',bucket:'Balde'};for(const a of x.actions||[]){const row=el('p',`${types[a.type]??'Ação de campanha'} · ${labels[a.status]??a.status}${a.reason?' · '+a.reason:''}`,history);row.className='player-history-row';}
+ const history=group('📨 Solicitações e histórico');const requestStatus={pending:'Aguardando o mestre',approved:'Aprovada',declined:'Recusada',cancelled:'Cancelada'};for(const q of x.requests||[]){const card=el('article',null,history);card.className='player-list-card';el('h4',q.label,card);el('p',`${displayMoney(q.quoted)} · ${requestStatus[q.status]??q.status}`,card);if(q.status==='pending'){const cancel=button(card,'Cancelar solicitação',()=>send('cancel',{requestId:q.id}));cancel.disabled=!r.world.yourTurn;}}if(!(x.requests||[]).length)el('p','Nenhuma solicitação.',history);el('h4','Ações online',history);const labels={pending:'Aguardando o mestre',applied:'Validada',rejected:'Recusada'},types={buy:'Compra',sell:'Venda',equip:'Equipamento',cancel:'Cancelamento',craft:'Fabricação',use:'Uso de item',bucket:'Balde'};for(const a of x.actions||[]){const row=el('p',`${types[a.type]??'Ação de campanha'} · ${labels[a.status]??a.status}${a.reason?' · '+a.reason:''}`,history);row.className='player-history-row';}
+}
+
+function playerCommerce(section,r,x){
+ el('h3','Compras e vendas',section);
+ el('p','Escolha onde comprar e o item. O mestre recebe o pedido e, ao aprovar, o jogo atualiza seu saldo, estoque e inventário automaticamente.',section);
+ if(!x){el('p','Não foi possível carregar as lojas da campanha.',section);return;}
+ const pendingBuy=(x.requests||[]).some(q=>q.type==='buy'&&q.status==='pending');
+ const shops=(x.shops||[]).filter(s=>s.island?.trim()&&s.region?.trim()&&(x.offers||[]).some(o=>o.shopId===s.id));
+ if(!shops.length)el('p','Ainda não há lojas com ilha, região e ofertas cadastradas. O mestre pode configurar isso em Comércio beta.',section);
+ let island='',region='',shopId='',offerId='',quantity=1;
+ const buyArea=el('section',null,section);buyArea.className='shop-wizard';el('h4','Pedir uma compra',buyArea);
+ const hint=el('p',r.world.yourTurn?'Pedido feito no seu turno. O mestre confirma a compra.':'Você pode escolher e consultar lojas agora; para enviar o pedido, aguarde seu turno.',buyArea);hint.className='shop-wizard-hint';
+ const form=el('div',null,buyArea);form.className='shop-wizard-grid';
+ const pick=(title,items,value,onchange)=>{const lab=el('label',title,form),sel=el('select',null,lab);const first=el('option','Escolha…',sel);first.value='';for(const item of items){const opt=el('option',item.label,sel);opt.value=item.value;}sel.value=value;sel.onchange=()=>onchange(sel.value);return sel;};
+ const render=()=>{
+  form.replaceChildren();
+  const islands=[...new Set(shops.map(s=>s.island))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  if(!islands.length){el('p','Quando houver lojas cadastradas, elas aparecerão aqui.',form);return;}
+  pick('1. Ilha',islands.map(v=>({value:v,label:v})),island,v=>{island=v;region='';shopId='';offerId='';render();});
+  if(!island)return;
+  const regions=[...new Set(shops.filter(s=>s.island===island).map(s=>s.region))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  pick('2. Região',regions.map(v=>({value:v,label:v})),region,v=>{region=v;shopId='';offerId='';render();});
+  if(!region)return;
+  const localShops=shops.filter(s=>s.island===island&&s.region===region);
+  pick('3. Loja',localShops.map(s=>({value:s.id,label:s.name})),shopId,v=>{shopId=v;offerId='';render();});
+  if(!shopId)return;
+  const shop=localShops.find(s=>s.id===shopId);if(!shop)return;
+  const day=new Date(r.world.day+'T00:00:00Z').getUTCDay(),round=r.world.round,open=!(shop.closed||[]).includes(day)&&(shop.start<=shop.end?round>=shop.start&&round<=shop.end:round>=shop.start||round<=shop.end);
+  const atShop=r.adventure?.location?.island===shop.island&&r.adventure?.location?.name===shop.region;
+  const storeState=el('p',`${shop.name} · ${island} / ${region} · Rodadas ${shop.start}–${shop.end} · ${open?'Aberta':'Fechada'}`,form);storeState.className='shop-wizard-hint';
+  if(!atShop)el('p','Você precisa estar nessa região para concluir a compra. Use Ações → Regiões e deslocamento para chegar até lá.',form);
+  const offers=(x.offers||[]).filter(o=>o.shopId===shop.id);
+  pick('4. O que quer comprar?',offers.map(o=>({value:o.id,label:`${o.name} · ${displayMoney(o.price)} · estoque ${o.stock}`})),offerId,v=>{offerId=v;render();});
+  if(!offerId)return;
+  const offer=offers.find(o=>o.id===offerId);if(!offer)return;
+  const amount=el('label','Quantidade',form),input=el('input',null,amount);input.type='number';input.min=1;input.max=Math.min(1000,offer.stock);input.step=1;input.value=quantity;input.oninput=()=>{quantity=Number(input.value)||1;total.textContent='Total previsto: '+displayMoney(offer.price*quantity);refreshButton();};
+  const total=el('p','Total previsto: '+displayMoney(offer.price*quantity),form);total.className='shop-wizard-total';
+  let requestButton;
+  const canRequest=()=>r.world.yourTurn&&!r.fishing&&atShop&&open&&offer.stock>0&&quantity>=1&&quantity<=Math.min(1000,offer.stock)&&offer.price*quantity<=r.player.money&&!pendingBuy;
+  const refreshButton=()=>{if(requestButton)requestButton.disabled=!canRequest();};
+  requestButton=button(form,pendingBuy?'Compra já aguardando o mestre':'Enviar pedido de compra',()=>actions.submit(r.campaignId,crypto.randomUUID(),'buy',{shopId:shop.id,offerId:offer.id,quantity},r.revision).then(()=>say('Pedido de compra enviado ao mestre.')));
+  refreshButton();
+  if(pendingBuy)el('p','Você já tem uma compra aguardando resposta do mestre.',form);
+  else if(!r.world.yourTurn)el('p','O pedido só pode ser enviado no seu turno.',form);
+  else if(r.fishing)el('p','Encerre a pescaria antes de enviar um pedido.',form);
+  else if(!open)el('p','A loja está fechada nesta rodada ou neste dia.',form);
+  else if(offer.stock<1)el('p','Esse produto está sem estoque.',form);
+  else if(offer.price*quantity>r.player.money)el('p','Saldo insuficiente para essa quantidade.',form);
+ };
+ render();
+ const sales=el('section',null,section);sales.className='shop-wizard';el('h4','Vender capturas ao BCP',sales);el('p','O pedido de venda também precisa do seu turno e é concluído pelo mestre.',sales);
+ const fish=r.items.filter(i=>i.kind==='peixe'&&!i.ground),checks=[];
+ if(!fish.length)el('p','Você não tem capturas disponíveis para vender.',sales);
+ else {for(const item of fish){const lab=el('label',null,sales),check=el('input',null,lab);check.type='checkbox';lab.append(` ${item.name} × ${item.quantity}`);checks.push([check,item.id]);}
+  const pendingSell=(x.requests||[]).some(q=>q.type==='sell'&&q.status==='pending');
+  const open=r.world.round>=8&&r.world.round<=40;
+  const sell=button(sales,pendingSell?'Venda já aguardando o mestre':'Enviar pedido de venda',()=>actions.submit(r.campaignId,crypto.randomUUID(),'sell',{itemIds:checks.filter(([c])=>c.checked).map(([,id])=>id)},r.revision).then(()=>say('Pedido de venda enviado ao mestre.')));
+  const updateSell=()=>{sell.disabled=!r.world.yourTurn||!!r.fishing||!open||pendingSell||!checks.some(([c])=>c.checked);};
+  for(const [check] of checks)check.onchange=updateSell;updateSell();
+  if(!r.world.yourTurn)el('small','Disponível no seu turno.',sales);else if(!open)el('small','O BCP abre entre as rodadas 8 e 40.',sales);
+ }
+ const history=el('section',null,section);history.className='shop-wizard';el('h4','Pedidos e respostas',history);
+ const requests=(x.requests||[]).slice().reverse();if(!requests.length)el('p','Nenhum pedido enviado ainda.',history);
+ for(const q of requests){const card=el('article',null,history);card.className='player-list-card';el('strong',q.type==='buy'?'Compra':'Venda',card);el('p',q.label,card);const status={pending:'Aguardando o mestre',approved:'Aprovado',declined:'Recusado',cancelled:'Cancelado'};el('p',`${displayMoney(q.quoted)} · ${status[q.status]||q.status}`,card);}
 }
 
 function openIntegrated(snapshot){
@@ -169,6 +233,7 @@ function openIntegrated(snapshot){
  const statusLine=el('p','Carregando painel…',panel);statusLine.setAttribute('role','status');
  const controls=el('div',null,panel);controls.className='row';
  let active=true,loaded=false,inCycle=false,soon=null,last=JSON.stringify(snapshot.campaign);
+ const orders=el('section',null,panel);orders.className='master-orders';
  const frame=el('iframe',null,panel);frame.title='Painel integrado do mestre';frame.className='master-frame';
  function label(){const v=controller.view();statusLine.textContent=v.blocked?'Sincronização interrompida: '+v.blocked+' · Exporte a cópia antes de sair.':inCycle?'Sincronizando…':v.issue?'Falha temporária: '+v.issue+' · suas alterações foram preservadas. Tentaremos de novo.':v.dirty?'Alterações aguardando envio · revisão '+v.revision:'Sincronizado · revisão '+v.revision;}
  function guardUnload(e){if(controller.view().dirty||controller.view().blocked||inCycle){e.preventDefault();e.returnValue='';}}
@@ -176,13 +241,15 @@ function openIntegrated(snapshot){
  function setLock(lock){frame.inert=lock;const body=frame.contentDocument?.body;if(body)body.inert=lock;}
  let pendingRealtime=false,realtimeTimer=null;
  function requestRealtimeSync(){if(!active)return;clearTimeout(realtimeTimer);realtimeTimer=setTimeout(()=>{if(inCycle){pendingRealtime=true;return;}tick();},180);}
+ function renderOrders(){const pending=(controller.read().commerce?.requests||[]).filter(q=>q.status==='pending');orders.replaceChildren();el('h3',pending.length?`Pedidos dos jogadores · ${pending.length}`:'Pedidos dos jogadores',orders);if(!pending.length){el('p','Nenhuma compra ou venda aguardando aprovação.',orders);return;}el('p','O jogador envia o pedido; ao aprovar, o jogo atualiza dinheiro, estoque e inventário.',orders);for(const q of pending){const card=el('article',null,orders);card.className='player-list-card';el('h4',`${q.type==='buy'?'Compra':'Venda'} · ${q.label}`,card);const player=controller.read().players.find(p=>p.id===q.owner),store=q.shopId==='bcp'?{name:'BCP'}:(controller.read().commerce?.shops||[]).find(s=>s.id===q.shopId);el('p',`${player?.name||'Jogador'} · ${store?.name||'Loja'}${store?.island?` · ${store.island}${store.region?' / '+store.region:''}`:''}`,card);el('p',`Valor: ${displayMoney(q.quoted)} · aguardando sua decisão`,card);}button(orders,'Abrir a fila para aprovar ou recusar',leaveIntegrated);}
  async function tick(force=false){if(!active||!loaded||inCycle||controller.view().blocked)return;if(!frame.contentWindow?.fischEmbedded?.ready()){statusLine.textContent='Edição em andamento · sincronização pausada.';if(force)throw Error('Salve o formulário ou mude de aba antes de sincronizar.');return;}
- inCycle=true;setLock(true);label();try{const v=await controller.cycle();if(!active)return;if(v.blocked){label();return;}const json=JSON.stringify(controller.read());if(json!==last&&frame.contentWindow?.fischEmbedded?.ready()){await frame.contentWindow.fischEmbedded.refresh();last=json;}}catch(e){say(e.message||String(e));}finally{inCycle=false;if(active){setLock(!!controller.view().blocked);label();if(pendingRealtime){pendingRealtime=false;requestRealtimeSync();}}}
+ inCycle=true;setLock(true);label();try{const v=await controller.cycle();if(!active)return;renderOrders();if(v.blocked){label();return;}const json=JSON.stringify(controller.read());if(json!==last&&frame.contentWindow?.fischEmbedded?.ready()){await frame.contentWindow.fischEmbedded.refresh();last=json;}}catch(e){say(e.message||String(e));}finally{inCycle=false;if(active){setLock(!!controller.view().blocked);label();if(pendingRealtime){pendingRealtime=false;requestRealtimeSync();}}}
  }
  watchCampaigns([currentUserId],requestRealtimeSync,'master-campaign');
  window.fischMasterBridge={read:()=>controller.read(),write:value=>{controller.change(value);last=JSON.stringify(value);label();clearTimeout(soon);soon=setTimeout(()=>tick(),200);},ready:()=>{loaded=true;label();}};
  button(controls,'Sincronizar agora',()=>tick(true));
  button(controls,'Baixar cópia de segurança',()=>download(controller.backup(),'fisch-painel-revisao-'+controller.view().revision+'.json'));
- button(controls,'Voltar à conexão',async()=>{if(inCycle)throw Error('Sincronização em andamento.');if(controller.view().dirty&&!controller.view().blocked)await tick(true);if(controller.view().dirty||controller.view().blocked){download(controller.backup(),'fisch-recuperacao.json');if(!confirm('Foi exportada uma cópia de recuperação. Sair sem publicar as alterações pendentes?'))return;}active=false;clearInterval(timer);clearTimeout(soon);clearTimeout(realtimeTimer);stopRealtime();window.removeEventListener('beforeunload',guardUnload);delete window.fischMasterBridge;panel.remove();account.replaceChildren();button(account,'Sair',async()=>{try{await db.auth.signOut()}finally{reset();say('Sessão encerrada.');}});showMaster();});
- frame.src='index.html?master=stage&v=083';timer=setInterval(()=>tick(),60000);
+ async function leaveIntegrated(){if(inCycle)throw Error('Sincronização em andamento.');if(controller.view().dirty&&!controller.view().blocked)await tick(true);if(controller.view().dirty||controller.view().blocked){download(controller.backup(),'fisch-recuperacao.json');if(!confirm('Foi exportada uma cópia de recuperação. Sair sem publicar as alterações pendentes?'))return;}active=false;clearInterval(timer);clearTimeout(soon);clearTimeout(realtimeTimer);stopRealtime();window.removeEventListener('beforeunload',guardUnload);delete window.fischMasterBridge;panel.remove();account.replaceChildren();button(account,'Sair',async()=>{try{await db.auth.signOut()}finally{reset();say('Sessão encerrada.');}});showMaster();}
+ button(controls,'Voltar à conexão',leaveIntegrated);
+ frame.src='index.html?master=stage&v=085';renderOrders();timer=setInterval(()=>tick(),60000);
 }

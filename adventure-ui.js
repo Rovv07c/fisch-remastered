@@ -139,7 +139,7 @@ export function adventurePanel(section,r,send) {
     element(card,'h3',shown.name+' · '+shown.reward+' PC');
     element(card,'p',shown.description);
     if(own)element(card,'p',own.claimed?'Concluída':own.kind==='catch'?`${own.progress}/${own.goal} capturas`:'Em andamento');
-    if(!own?.claimed)go(card,own?'Reivindicar recompensa':'Aceitar missão',own?'claim':'accept',[],()=>({questId:q.id}),!!own&&!free);
+    if(!own?.claimed)go(card,own?'Reivindicar recompensa':'Aceitar missão',own?'claim':'accept',[],()=>({questId:q.id}),!free);
   }
   if(!v.quests?.length)element(board,'p','Nenhuma missão publicada.');
   const calendar=details(section,'Calendário público');

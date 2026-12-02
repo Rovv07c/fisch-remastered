@@ -35,7 +35,7 @@ const methods = {
   pass:[[],(s,id)=>{x.ready(s,id);finishTurn(s);return 'Turno encerrado.';}]
 };
 export const adventureTypes=Object.keys(methods);
-export const freeActions=['accept','point'];
+export const freeActions=[];
 export function validateAdventure(type,p) {
   const keys=Object.hasOwn(methods,type)?methods[type][0]:null;
   const isInteger=new Set(['die','amount','days','distance','catchDie','fishDie','weightDie']);
