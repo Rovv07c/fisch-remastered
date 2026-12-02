@@ -1,6 +1,8 @@
-import * as x from './expedition-local.js';
-import {assertTurn, resolveOverflow} from './fishing-local.js';
+import * as x from './expedition-local.js?v=086';
+import {assertTurn, resolveOverflow} from './fishing-local.js?v=086';
 import {finishTurn} from './turn-local.js';
+import {fishSite} from './expedition-local.js?v=086';
+import {requestCast,waitFishingTurn,fishScore} from './fishing-local.js?v=086';
 
 const withRegion = fn => (s,id,p) => fn(s,id,x.resolveRegion(s,p.region),p);
 const methods = {
@@ -32,7 +34,12 @@ const methods = {
   meal:[['region'],withRegion((s,id,r)=>x.meal(s,id,r))],
   point:[['kind'],(s,id,p)=>x.spendAttribute(s,id,p.kind)],
   'fish-roll':[['die'],(s,id,p)=>x.submitPlayerRoll(s,id,p.die)],
-  pass:[[],(s,id)=>{x.ready(s,id);finishTurn(s);return 'Turno encerrado.';}]
+  'fish-start':[['region'],withRegion((s,id,r)=>{fishSite(s,id,r);const rods=s.catalog?.rods??['Stick','Inicial','Sorte','Firme','Mista'].map(name=>({name}));requestCast(s,id,r,rods);finishTurn(s);return 'Pedido de pescaria recebido. O mestre vai rolar o D4 de espera.';})],
+  'fish-wait':[[],(s,id)=>{const message=waitFishingTurn(s,id);finishTurn(s);return message;}],
+  'fish-recast':[[],(s,id)=>{const f=s.fishing?.[id];if(!f||!['wait','wait-roll'].includes(f.phase))throw Error('Só é possível tentar de novo durante a espera.');const region=f.region;delete s.fishing[id];fishSite(s,id,region);const rods=s.catalog?.rods??['Stick','Inicial','Sorte','Firme','Mista'].map(name=>({name}));requestCast(s,id,region,rods);finishTurn(s);return 'Nova tentativa iniciada. O mestre vai rolar outro D4 de espera.';}],
+  'fish-cancel':[[],(s,id)=>{const f=s.fishing?.[id];if(!f||f.phase==='break')throw Error('Não há uma pescaria que possa ser cancelada agora.');delete s.fishing[id];finishTurn(s);return 'Pescaria cancelada. Turno encerrado.';}],
+  'fish-score':[['outcome'],(s,id,p)=>{const result=fishScore(s,id,p.outcome,()=>crypto.randomUUID());finishTurn(s);return result==='capture'?'Peixe capturado! XP e inventário atualizados.':result==='break'?'O peixe venceu a disputa. O mestre precisa conferir a linha.':'Resultado anotado. A disputa continua.';}],
+  pass:[[],(s,id)=>{if(s.fishing?.[id]?.scoreMode&&s.fishing[id].phase!=='break'){finishTurn(s);return 'Turno encerrado. A pescaria continua.';}x.ready(s,id);finishTurn(s);return 'Turno encerrado.';}]
 };
 export const adventureTypes=Object.keys(methods);
 export const freeActions=[];

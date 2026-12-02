@@ -156,3 +156,27 @@ legend { color: var(--paper); padding-inline: 6px; }
 .master-orders:has(.player-list-card) { border-color: #d6b77b; }
 .news-paper-controls { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 4px; }
 @media (max-width: 550px) { .shop-wizard-grid { grid-template-columns: minmax(0, 1fr); } }
+.turn-action-hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
+.turn-option{display:flex;align-items:center;gap:13px;min-height:88px;padding:15px;text-align:left;border:1px solid #6e8990;border-radius:13px;color:#f4fbfb;box-shadow:0 5px 15px #0003}
+.turn-option>span:first-child{font-size:1.8rem;line-height:1}
+.turn-option>span:last-child{display:grid;gap:5px}
+.turn-option strong{font-size:1.04rem}
+.turn-option small{color:#eff8f6;font-size:.82rem;letter-spacing:normal;font-weight:500}
+.turn-option--fishing{background:linear-gradient(130deg,#176a78,#144451)}
+.turn-option--shop{background:linear-gradient(130deg,#8a6330,#624624)}
+.turn-option--travel{background:linear-gradient(130deg,#4e6790,#334667)}
+.turn-option--bag{background:linear-gradient(130deg,#58754d,#354c34)}
+.shop-wizard{min-width:0;border:1px solid #446b78;background:linear-gradient(145deg,#1c3a47,#162f3b)}
+.shop-wizard-grid select,.shop-wizard-grid input,.shop-wizard select,.shop-wizard input{background:#244653;border-color:#638895}
+.shop-wizard-grid select option,.shop-wizard select option{background:#244653;color:#f4fbfb}
+.shop-wizard-grid label{color:#e5eff0}
+.fish-scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.fish-scoreboard p{margin:0;padding:12px;border-radius:10px;background:#203c49;text-align:center;font-weight:750}
+.fish-score-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fish-score-buttons button{min-height:58px;white-space:normal}
+.fish-score-buttons .fish-score-player{background:#287557;color:#fff}
+.fish-score-buttons .fish-score-fish{background:#88464c;color:#fff}
+.master-fishing-card{border-color:#4a8a91;background:linear-gradient(140deg,#173c49,#102a35)}
+.fish-xp-row{display:grid;align-content:start;gap:4px}
+.fish-xp-row input{width:100%;background:#244653}
+@media(max-width:480px){.fish-scoreboard,.fish-score-buttons{grid-template-columns:minmax(0,1fr)}.turn-action-hub{grid-template-columns:minmax(0,1fr)}}

@@ -1,4 +1,4 @@
-import * as x from './expedition-local.js';
+import * as x from './expedition-local.js?v=086';
 import {tick,climate,eventStatus} from './world-local.js';
 
 function element(parent,tag,text) {
@@ -72,7 +72,7 @@ export function adventurePanel(section,r,send) {
     go(current,p.vida<=0?'Internar no hospital':'Descansar','recover',[],()=>({kind:p.vida<=0?'hospital':'rest'}));
     go(current,'Passar turno','pass');
   }
-  if(r.fishing?.phase==='fight'&&yours&&!r.fishing.playerDie)go(current,'Enviar puxada','fish-roll',[amount('die','D20 físico do jogador',20)]);
+  if(r.fishing?.phase==='fight'&&!r.fishing.scoreMode&&yours&&!r.fishing.playerDie)go(current,'Enviar puxada','fish-roll',[amount('die','D20 físico do jogador',20)]);
   if(r.fishing?.playerDie)element(current,'p','D20 aguardando o dado do mestre.');
 
   const map=details(section,'Regiões e deslocamento',true);

@@ -1,11 +1,13 @@
-import {adventurePanel} from './adventure-ui.js?v=085';
-import {starterCampaign,linkPlayer} from './starter.js';
+import {adventurePanel} from './adventure-ui.js?v=086';
+import {starterCampaign,linkPlayer} from './starter.js?v=086';
 import {URL as PROJECT_URL, KEY as PROJECT_KEY} from './config.js';
 import {createMasterSync} from './master-sync.js';
 import {makeSync,makeActions,rpc,readLegacy} from './online-sync.js';
 import {importCampaign,exportCampaign,bindPlayerAccount} from './campaign-local.js';
-import {applyAction,decideTrade} from './actions-online.js?v=085';
-import {lines} from './fishing-local.js?v=085';
+import {applyAction,decideTrade} from './actions-online.js?v=086';
+import {lines} from './fishing-local.js?v=086';
+import {regionKey} from './expedition-local.js?v=086';
+import {playSfx} from './sfx.js?v=086';
 const $=id=>document.getElementById(id), status=$('status'), account=$('account'), form=$('connect');let db,sync,actions,busy=false,timer=null,sessionGeneration=0,currentUserId=null,realtimeStops=[];
 if(PROJECT_URL)form.elements.url.value=PROJECT_URL;
 if(PROJECT_KEY)form.elements.key.value=PROJECT_KEY;
@@ -94,7 +96,10 @@ function showPlayerRows(rows,parent,extras,activeTabs){
   const attrs=el('section',null,summary);attrs.className='player-attributes';el('h3','Atributos',attrs);const grid=el('div',null,attrs);grid.className='player-attribute-grid';
   for(const [k,emoji] of [['velocidade','💨'],['resistencia','🛡️'],['sorte','🍀'],['carisma','✨'],['forca','💪'],['honra','🏅']]){const card=el('article',null,grid);card.className='player-attribute';el('span',emoji,card);el('small',k,card);el('strong',r.player[k],card);}
   if(r.fishing){const fishing=el('article',null,summary);fishing.className='player-alert';el('strong','🎣 Pescaria em andamento',fishing);el('p',r.fishing.phase==='fight'?`${r.fishing.pulls} puxada(s) · ${r.fishing.resilience} de resiliência. Abra Ações para continuar.`:'A pescaria está em andamento. Abra Ações para ver o próximo passo.',fishing);}
-  const actionHint=el('p','Use Ações para viajar e cuidar dos equipamentos. Em Compras, escolha ilha, região, loja e produto para enviar um pedido ao mestre.',summary);actionHint.className='player-help';
+  const actionHint=el('p',r.world.yourTurn?'É sua vez. Escolha uma opção abaixo; sua pescaria em andamento continua de onde parou.':'Quando chegar sua vez, escolha o que fazer. Se começou uma pescaria, ela continua entre os turnos.',summary);actionHint.className='player-help';
+  const hub=el('div',null,summary);hub.className='turn-action-hub';
+  const options=[['fishing','🎣','Pescar',r.fishing?'Continuar sua pescaria':'Lançar a linha','acoes'],['shop','🛒','Comprar ou vender','Escolher loja, produto e quantidade','compras'],['travel','🧭','Explorar','Viajar, visitar e fazer atividades','acoes'],['bag','🎒','Mochila','Conferir peixes, itens e equipamentos','inventario']];
+  for(const [kind,icon,title,description,tab] of options){const b=el('button',null,hub);b.type='button';b.className='turn-option turn-option--'+kind;el('span',icon,b);const copy=el('span',null,b);el('strong',title,copy);el('small',description,copy);b.onclick=()=>buttons.get(tab).click();}
 
   const actionPane=panes.get('acoes');el('h3','Ações da campanha',actionPane);el('p','As opções disponíveis dependem da sua vez, da região e de uma pescaria em andamento.',actionPane);playerActions(actionPane,r,extras.get(r.campaignId));
 
@@ -106,7 +111,7 @@ function showPlayerRows(rows,parent,extras,activeTabs){
 
   const bestiary=panes.get('bestiario');el('h3','Bestiário',bestiary);el('p',`${r.species.length} de ${r.bestiaryTotal} espécies descobertas`,bestiary);
   if(!r.species.length)el('p','Você ainda não descobriu espécies. Pesque para revelar os peixes.',bestiary);
-  else {const list=el('div',null,bestiary);list.className='player-card-grid';for(const f of r.species){const card=el('article',null,list);card.className='player-list-card player-fish-card';safeImage(card,f.image,f.name);el('h4',f.name,card);el('p',`${f.rarity} · ${displayMoney(f.price)}/kg`,card);if(f.details)el('p',f.details,card);}}
+  else {const list=el('div',null,bestiary);list.className='player-card-grid';for(const f of r.species){const card=el('article',null,list);card.className='player-list-card player-fish-card';safeImage(card,f.image,f.name);el('h4',f.name,card);el('p',`${f.rarity} · ${displayMoney(f.price)}/kg · ${f.xp??0} XP por captura`,card);if(f.details)el('p',f.details,card);}}
 
   const notices=panes.get('avisos');el('h3','Avisos e histórico',notices);
   if(!r.notices.length)el('p','Nenhum aviso por enquanto.',notices);
@@ -131,8 +136,9 @@ async function showPlayer(){account.hidden=false;const tools=el('section',null,a
  for(const row of rows){
   const prev=seen.get(row.campaignId);
   if(prev&&row.player.level>prev.level)playFeedback('level');
+  else if(prev&&row.player.money>prev.money)playSfx('money');
   else if(prev&&row.items.some(i=>i.kind==='peixe'&&!prev.fish.has(i.id)))playFeedback('capture');
-  seen.set(row.campaignId,{level:row.player.level,fish:new Set(row.items.filter(i=>i.kind==='peixe').map(i=>i.id))});
+  seen.set(row.campaignId,{level:row.player.level,money:row.player.money,fish:new Set(row.items.filter(i=>i.kind==='peixe').map(i=>i.id))});
  }
  showPlayerRows(rows,display,extras,activeTabs);
  for(const d of display.querySelectorAll('details'))if(openSections.has(d.firstElementChild?.textContent))d.open=true;}say('Ficha consultada.');};button(tools,'Atualizar agora',refresh);await refresh();timer=setInterval(()=>run(refresh),60000);}
@@ -150,7 +156,15 @@ function masterActions(parent){const panel=el('section',null,parent);el('h2','Fi
 function playerActions(section,r,x){
  if(!x)return;
  const group=(title,open=false)=>{const d=el('details',null,section);d.className='player-action-group';d.open=open;el('summary',title,d);return d;};
- const send=async(type,payload)=>{if(type!=='equip'&&!r.world.yourTurn)throw Error('Essa ação só pode ser enviada no seu turno.');if(type==='equip'&&r.fishing)throw Error('Encerre a pescaria antes de trocar a vara e a linha.');await actions.submit(r.campaignId,crypto.randomUUID(),type,payload,r.revision);say(type==='buy'||type==='sell'?'Pedido enviado ao mestre. Você verá a resposta em Solicitações.':'Ação enviada. Aguarde a sincronização.');};
+ const send=async(type,payload)=>{if(type!=='equip'&&!r.world.yourTurn)throw Error('Essa ação só pode ser enviada no seu turno.');if(type==='equip'&&r.fishing)throw Error('Encerre a pescaria antes de trocar a vara e a linha.');await actions.submit(r.campaignId,crypto.randomUUID(),type,payload,r.revision);playSfx(type==='fish-score'?(payload.outcome==='player'?'win':'lose'):type==='fish-start'?'cast':'action');say(type==='buy'||type==='sell'?'Pedido enviado ao mestre. Você verá a resposta em Solicitações.':'Ação enviada. Aguarde a sincronização.');};
+ const fishingCard=group(r.fishing?'🎣 Pescaria em andamento':'🎣 Pescar',!!r.fishing),f=r.fishing,loc=r.adventure?.location;
+ if(!f){el('p',loc?`Local: ${loc.island} / ${loc.name}. Ao começar, o mestre recebe o pedido para rolar o D4 de espera.`:'O mestre precisa definir onde você está antes da primeira pescaria.',fishingCard);const start=button(fishingCard,'Começar a pescar',()=>send('fish-start',{region:loc?regionKey(loc):''}));start.disabled=!r.world.yourTurn||!loc;if(!r.world.yourTurn)el('small','Disponível no seu turno.',fishingCard);}
+ else if(f.phase==='wait-roll')el('p','Pescaria iniciada. O mestre precisa rolar o D4 e preparar a primeira mordida.',fishingCard);
+ else if(f.phase==='wait'){el('p',`A linha está na água. Ainda faltam ${f.remaining} turno(s) de espera.`,fishingCard);const wait=button(fishingCard,'⏳ Esperar um turno',()=>send('fish-wait',{}));wait.disabled=!r.world.yourTurn;const recast=button(fishingCard,'🎣 Tentar outra vez',()=>send('fish-recast',{}));recast.className='secondary';recast.disabled=!r.world.yourTurn;if(!r.world.yourTurn)el('small','Quando chegar sua vez, você pode esperar, tentar outra vez ou recolher a vara.',fishingCard);}
+ else if(f.phase==='fight'&&f.scoreMode){el('p',`${f.name||'O peixe'} · ${f.weight??'—'} kg. Vocês rolam D20; depois de comparar, toque no vencedor. Empate: rolem de novo.`,fishingCard);const progress=el('div',null,fishingCard);progress.className='fish-scoreboard';el('p',`Suas vitórias: ${f.playerWins||0} / ${f.pulls||1}`,progress);el('p',`Vitórias do peixe: ${f.fishWins||0} / ${f.resilience||1}`,progress);const scores=el('div',null,fishingCard);scores.className='fish-score-buttons';const win=button(scores,`🎣 Eu venci · ${f.playerWins||0}/${f.pulls||1}`,()=>send('fish-score',{outcome:'player'})),loss=button(scores,`🐟 O peixe venceu · ${f.fishWins||0}/${f.resilience||1}`,()=>send('fish-score',{outcome:'fish'}));win.classList.add('fish-score-player');loss.classList.add('fish-score-fish');win.disabled=loss.disabled=!r.world.yourTurn;if(!r.world.yourTurn)el('small','A pescaria continua salva. Aguarde seu próximo turno para registrar a puxada.',fishingCard);}
+ else if(f.phase==='break')el('p','O peixe venceu vezes suficientes. O mestre está verificando se a linha arrebenta.',fishingCard);
+ else el('p','O mestre está rolando os dados para escolher o peixe e preparar a disputa.',fishingCard);
+ if(f&&f.phase!=='break'){const cancel=button(fishingCard,'Recolher a vara e cancelar a pescaria',()=>send('fish-cancel',{}));cancel.className='secondary';cancel.disabled=!r.world.yourTurn;}
  const map=group('🧭 Mapa, viagens e atividades',true);adventurePanel(map,r,(type,payload)=>run(()=>send(type,payload)));
  if(r.player.points>0){const stats=group('⭐ Distribuir pontos de atributo');const attr=el('select',null,stats);attr.setAttribute('aria-label','Atributo');for(const k of ['velocidade','resistencia','sorte','carisma'])if(r.player[k]<20)el('option',k,attr);if(attr.options.length){const b=button(stats,'Investir 1 ponto',()=>send('point',{kind:attr.value}));b.disabled=!r.world.yourTurn;if(!r.world.yourTurn)el('small','Disponível no seu turno.',stats);}}
  const equip=group('🧰 Equipamentos');
@@ -241,7 +255,16 @@ function openIntegrated(snapshot){
  function setLock(lock){frame.inert=lock;const body=frame.contentDocument?.body;if(body)body.inert=lock;}
  let pendingRealtime=false,realtimeTimer=null;
  function requestRealtimeSync(){if(!active)return;clearTimeout(realtimeTimer);realtimeTimer=setTimeout(()=>{if(inCycle){pendingRealtime=true;return;}tick();},180);}
- function renderOrders(){const pending=(controller.read().commerce?.requests||[]).filter(q=>q.status==='pending');orders.replaceChildren();el('h3',pending.length?`Pedidos dos jogadores · ${pending.length}`:'Pedidos dos jogadores',orders);if(!pending.length){el('p','Nenhuma compra ou venda aguardando aprovação.',orders);return;}el('p','O jogador envia o pedido; ao aprovar, o jogo atualiza dinheiro, estoque e inventário.',orders);for(const q of pending){const card=el('article',null,orders);card.className='player-list-card';el('h4',`${q.type==='buy'?'Compra':'Venda'} · ${q.label}`,card);const player=controller.read().players.find(p=>p.id===q.owner),store=q.shopId==='bcp'?{name:'BCP'}:(controller.read().commerce?.shops||[]).find(s=>s.id===q.shopId);el('p',`${player?.name||'Jogador'} · ${store?.name||'Loja'}${store?.island?` · ${store.island}${store.region?' / '+store.region:''}`:''}`,card);el('p',`Valor: ${displayMoney(q.quoted)} · aguardando sua decisão`,card);}button(orders,'Abrir a fila para aprovar ou recusar',leaveIntegrated);}
+ function renderOrders(){
+  const campaign=controller.read(),pending=(campaign.commerce?.requests||[]).filter(q=>q.status==='pending');
+  orders.replaceChildren();el('h3',pending.length?`Pedidos dos jogadores · ${pending.length}`:'Pedidos dos jogadores',orders);
+  if(pending.length)el('p','O jogador envia o pedido; ao aprovar, o jogo atualiza dinheiro, estoque e inventário.',orders);
+  else el('p','Nenhuma compra ou venda aguardando aprovação.',orders);
+  for(const q of pending){const card=el('article',null,orders);card.className='player-list-card';el('h4',`${q.type==='buy'?'Compra':'Venda'} · ${q.label}`,card);const player=campaign.players.find(p=>p.id===q.owner),store=q.shopId==='bcp'?{name:'BCP'}:(campaign.commerce?.shops||[]).find(s=>s.id===q.shopId);el('p',`${player?.name||'Jogador'} · ${store?.name||'Loja'}${store?.island?` · ${store.island}${store.region?' / '+store.region:''}`:''}`,card);el('p',`Valor: ${displayMoney(q.quoted)} · aguardando sua decisão`,card);}
+  const waiting=campaign.players.map(p=>({p,f:campaign.fishing?.[p.id]})).filter(x=>x.f&&['wait-roll','bite','species','empty','mutation','mutation-choice','weight','break','fight'].includes(x.f.phase));
+  if(waiting.length){el('h3','Pescarias em andamento',orders);const steps={'fight':'Disputa ativa; o jogador registra o vencedor','wait-roll':'Role o D4 de espera','bite':'Role o D20 para escolher a raridade','species':'Selecione a espécie com o dado','empty':'Confira o resultado sem peixe e recolha a linha','mutation':'Role o D20 de mutação','mutation-choice':'Role para escolher a mutação','weight':'Role o D10 para definir o peso','break':'Role o D20 para conferir a linha'};for(const {p,f} of waiting){const card=el('article',null,orders);card.className='player-list-card master-fishing-card';el('strong',`🎣 ${p.name}`,card);el('p',steps[f.phase]||'Continue no assistente de pesca.',card);button(card,'Abrir a pesca deste jogador',()=>frame.contentWindow?.fischEmbedded?.selectFishPlayer(p.id));}}
+  button(orders,'Abrir a fila para aprovar ou recusar',leaveIntegrated);
+ }
  async function tick(force=false){if(!active||!loaded||inCycle||controller.view().blocked)return;if(!frame.contentWindow?.fischEmbedded?.ready()){statusLine.textContent='Edição em andamento · sincronização pausada.';if(force)throw Error('Salve o formulário ou mude de aba antes de sincronizar.');return;}
  inCycle=true;setLock(true);label();try{const v=await controller.cycle();if(!active)return;renderOrders();if(v.blocked){label();return;}const json=JSON.stringify(controller.read());if(json!==last&&frame.contentWindow?.fischEmbedded?.ready()){await frame.contentWindow.fischEmbedded.refresh();last=json;}}catch(e){say(e.message||String(e));}finally{inCycle=false;if(active){setLock(!!controller.view().blocked);label();if(pendingRealtime){pendingRealtime=false;requestRealtimeSync();}}}
  }

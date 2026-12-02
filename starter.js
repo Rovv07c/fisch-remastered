@@ -1,8 +1,8 @@
 import {chapters} from './manual.js';
-import {nets,spears,regionKey} from './expedition-local.js';
-import {lines,xpDefaults} from './fishing-local.js';
+import {nets,spears,regionKey} from './expedition-local.js?v=086';
+import {lines,xpDefaults} from './fishing-local.js?v=086';
 import {buckets} from './buckets-local.js';
-import {defaultRods} from './actions-online.js';
+import {defaultRods} from './actions-online.js?v=086';
 const home={id:'1',island:'Lago Maroto',name:'Cais',depth:3};
 const lake={id:'2',island:'Lago Maroto',name:'Lago das Palmeiras',depth:4};
 const reef={id:'3',island:'Ilha da Brisa',name:'Porto dos Corais',depth:8};
@@ -42,9 +42,9 @@ export function starterCampaign() {
     manual:chapters.map(([title,body],i)=>({id:'chapter-'+i,title,body,position:i+1})),
     xp_rules:Object.entries(xpDefaults).map(([rarity,amount],i)=>({id:'xp-'+i,rarity,amount})),
     species:[
-      {id:'s1',name:'Lambari',rarity:'Comum',details:'Cardumes pequenos perto da margem.',price:100,min_weight:.1,max_weight:.4},
-      {id:'s2',name:'Carpa',rarity:'Incomum',details:'Prefere águas calmas e mais fundas.',price:200,min_weight:.8,max_weight:3},
-      {id:'s3',name:'Corvino de Coral',rarity:'Inusitado',details:'Peixe do recife da Ilha da Brisa.',price:350,min_weight:2,max_weight:5}
+      {id:'s1',name:'Lambari',rarity:'Comum',xp:5,details:'Cardumes pequenos perto da margem.',price:100,min_weight:.1,max_weight:.4},
+      {id:'s2',name:'Carpa',rarity:'Incomum',xp:10,details:'Prefere águas calmas e mais fundas.',price:200,min_weight:.8,max_weight:3},
+      {id:'s3',name:'Corvino de Coral',rarity:'Inusitado',xp:15,details:'Peixe do recife da Ilha da Brisa.',price:350,min_weight:2,max_weight:5}
     ],catalog,
     expedition:{sites:{
       [regionKey(home)]:{port:true,bank:true,mealPrice:180,housePrice:7000,fare:1000},

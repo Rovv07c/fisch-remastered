@@ -63,7 +63,7 @@ try {
  assert.equal(view.player.id,player);
  assert.equal(view.adventure.regions.find(r=>r.name==='Cais').port,true);
  assert.deepEqual(view.adventure.licenses,[]);
- assert.equal(view.fishing.phase,'active');
+ assert.equal(view.fishing.phase,'wait');
  assert.equal(view.npcs[0].relationship,'Amigo');
  assert(!JSON.stringify(view).includes('SEGREDO'));
  assert(!JSON.stringify(view).includes(other));

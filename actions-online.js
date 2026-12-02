@@ -1,10 +1,10 @@
-import {adventureTypes,freeActions,playAdventure,validateAdventure} from './adventure-actions.js?v=085';
-import {ready} from './expedition-local.js';
+import {adventureTypes,freeActions,playAdventure,validateAdventure} from './adventure-actions.js?v=086';
+import {ready} from './expedition-local.js?v=086';
 import {finishTurn} from './turn-local.js';
 import {craft,useItem} from './items-local.js';
 import {equipBucket} from './buckets-local.js';
 import * as eco from './commerce-local.js';
-import {equip,assertTurn} from './fishing-local.js?v=085';
+import {equip,assertTurn} from './fishing-local.js?v=086';
 export const defaultRods=[{name:'Stick',capacity:4,resilience:2,pull:0,find:0,money:1},{name:'Inicial',capacity:10,resilience:3,pull:2,find:1,money:1},{name:'Sorte',capacity:13,resilience:4,pull:1,find:3,money:1.25},{name:'Firme',capacity:15,resilience:5,pull:3,find:1,money:1.25},{name:'Mista',capacity:22,resilience:6,pull:3,find:3,money:1.5}];
 const textId=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 const integer=x=>Number.isSafeInteger(x)&&x>0;

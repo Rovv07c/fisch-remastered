@@ -1,6 +1,6 @@
 import {conservation,equippedBucket} from './buckets-local.js';
 import {checkpoint} from './preservation.js';
-import {assertTurn, roll, eligibleSpecies, awardCapture, fishStored} from './fishing-local.js';
+import {assertTurn, roll, eligibleSpecies, awardCapture, fishStored} from './fishing-local.js?v=086';
 import {finishTurn} from './turn-local.js';
 import {checkFishing, climate, tick, periodNames} from './world-local.js';
 
